@@ -1,5 +1,10 @@
 # TTS — Voice Dictation for Windows
 
+[![Release](https://img.shields.io/github/v/release/flochiii/tts-dictation?style=flat-square)](https://github.com/flochiii/tts-dictation/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](https://github.com/flochiii/tts-dictation/releases/latest)
+[![Rust](https://img.shields.io/badge/rust-stable-orange?style=flat-square&logo=rust)](Cargo.toml)
+
 A tiny, native voice-dictation app for Windows with the same workflow as Spokenly:
 **press a hotkey → speak → release → the transcript is typed into the focused field.**
 If no text field is focused, the text stays in the clipboard and the overlay closes itself.
@@ -9,8 +14,7 @@ Built in Rust on top of Win32 (`windows-rs`) — no .NET, no Electron, no WebVie
 - Idle footprint: **~1.6 MB private working set**, single **~1.1 MB** `.exe`
 - Speech recognition: **Groq Whisper** (`whisper-large-v3-turbo` by default)
 - Dark, translucent, auto-dismissing overlay
-- Tray icon, history, logs, settings in **English / Українська / Русский**
-- Optional autostart through Task Scheduler with administrator rights (24/7)
+- 16 speech languages, English by default
 
 <p align="center">
   <img src="docs/screenshots/overlay.png" alt="Recording overlay" width="372">
@@ -18,30 +22,37 @@ Built in Rust on top of Win32 (`windows-rs`) — no .NET, no Electron, no WebVie
 
 ## Screenshots
 
-| Recording | Settings |
+| Settings | History |
 | --- | --- |
-| <img src="docs/screenshots/overlay.png" alt="Listening overlay" width="372"> | <img src="docs/screenshots/settings.png" alt="Settings window" width="420"> |
+| <img src="docs/screenshots/settings.png" alt="Settings" width="420"> | <img src="docs/screenshots/history.png" alt="History" width="410"> |
 
 ## Features
 
 - **Global hotkey** — Right Shift by default; left Shift is untouched. Modes:
   auto (tap or hold), hold-to-talk, tap to start/stop, double-tap.
-- **Overlay states** — listening with live level meter and timer, "Transcribing…",
-  inserted, copied, error. Everything closes automatically (1.4 s / 2.4 s / 4 s),
-  no close buttons.
-- **Insertion** — clipboard + `Ctrl+V` (`Shift+Insert` in consoles) with optional
-  clipboard restore. When there is no focused text field, the text is copied
-  and a short toast is shown.
-- **Groq integration** — multipart upload to `audio/transcriptions`, verbose JSON,
-  automatic fallback `whisper-large-v3 → whisper-large-v3-turbo` when a model is
-  blocked for the project.
+- **Overlay states** — listening with a soft pulsing indicator, live level meter
+  and timer; "Transcribing…" with smoothly animated dots; inserted, copied and
+  error toasts with Fluent icons. Everything closes automatically
+  (1.4 s / 2.4 s / 4 s), no close buttons.
+- **Insertion** — the target is resolved when the transcript is ready, so you can
+  switch windows or tabs mid-dictation: the text goes to the field focused at
+  the end. Clipboard + `Ctrl+V` (`Shift+Insert` in consoles) with optional
+  clipboard restore. If no text field is focused, the text is copied and a
+  short toast is shown.
+- **Groq integration** — multipart upload to `audio/transcriptions`, verbose
+  JSON, automatic fallback `whisper-large-v3 → whisper-large-v3-turbo` when a
+  model is blocked for the project.
 - **API key check** — verifies the key against the real audio endpoint (silent
   200 ms WAV probe), not just `GET /models`.
-- **History** — every successful transcription with target app and duration.
+- **Speech languages** — English (default), Ukrainian, Russian, Spanish, French,
+  German, Italian, Portuguese, Dutch, Polish, Turkish, Arabic, Hindi, Japanese,
+  Korean, Chinese, plus Whisper auto-detect.
+- **History** — every successful transcription with target app, duration and
+  status in a dark, searchable window.
 - **Logs** — rotating text log next to the settings (`%APPDATA%\TTS\logs`).
 - **Autostart & priority** — `HighestAvailable` scheduled task, optional `High`
   process priority.
-- **Localization** — English, Ukrainian, Russian UI.
+- **Localization** — English, Ukrainian, Russian UI (new installs default to English).
 
 ## Requirements
 

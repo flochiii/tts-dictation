@@ -5,6 +5,36 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-11-30
+
+### Added
+
+- 16 speech languages plus auto-detect: English (default), Ukrainian, Russian,
+  Spanish, French, German, Italian, Portuguese, Dutch, Polish, Turkish, Arabic,
+  Hindi, Japanese, Korean, Chinese.
+- Dark Material history window: owner-drawn rows with aligned timestamp / app /
+  text / status columns, color-coded status, owner-drawn pill buttons, dark
+  title bar.
+- Fluent icon glyphs in the overlay (Segoe Fluent Icons with Segoe MDL2 Assets
+  fallback) for inserted, copied and error states.
+- Smooth sine-eased animations: a soft pulsing record dot and breathing
+  "Transcribing…" dots instead of stepped switching.
+
+### Changed
+
+- The insertion target is resolved when the transcript is ready instead of when
+  recording starts, so switching tabs/windows mid-dictation inserts into the
+  field that is focused at the end (falls back to the clipboard when the focused
+  window belongs to TTS itself).
+- New installs default to the English UI and English speech language.
+
+### Fixed
+
+- Light theme artifacts in the corners of owner-drawn buttons in the history
+  window.
+- Icon glyphs drawn with the wrong font (missing icon) because `GetTextFaceW`
+  returns the face-name length including the trailing NUL.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

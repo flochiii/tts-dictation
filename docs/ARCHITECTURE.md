@@ -67,6 +67,12 @@ transcribing, 150 ms for toasts). The frame is drawn with plain GDI into a
   looks washed out and the desktop shows through.
 - Rounded corners use a signed-distance function for anti-aliased coverage.
 - Text uses `Segoe UI Variable Text` at DPI-scaled sizes.
+- Recording state: a soft record dot whose color and radius breathe with a
+  smooth-step sine (no hard switching).
+- Transcribing state: three dots whose intensity follows a continuous sine wave
+  with a per-dot phase offset.
+- Toasts and errors use glyphs from **Segoe Fluent Icons** with a fallback to
+  **Segoe MDL2 Assets** (checked through `GetTextFaceW`).
 - A fade-out is applied by scaling the remaining `hide_at` time (220 ms).
 
 ## Audio pipeline
@@ -90,13 +96,20 @@ transcribing, 150 ms for toasts). The frame is drawn with plain GDI into a
 
 ## Insertion
 
-1. Read the focused element (UI Automation) to decide whether insertion is possible.
-2. Save the clipboard, put the transcript there.
-3. Wait until the trigger key is released (avoid `Ctrl+Shift+V`), then send
+1. The target window is resolved **when the transcript is ready** (not when
+   recording starts), so switching windows or tabs mid-dictation inserts into
+   the field focused at the end. If the foreground window belongs to TTS itself,
+   the text goes to the clipboard instead of injecting into the app.
+2. Read the focused element (UI Automation) to decide whether insertion is possible.
+3. Save the clipboard, put the transcript there.
+4. Wait until the trigger key is released (avoid `Ctrl+Shift+V`), then send
    `Ctrl+V` via `SendInput`, or `Shift+Insert` for console windows.
-4. Restore the previous clipboard if enabled.
-5. If no text target exists, keep the text in the clipboard and show the
+5. Restore the previous clipboard if enabled.
+6. If no text target exists, keep the text in the clipboard and show the
    "Copied" toast.
+
+The speech language passed to Groq comes from a fixed list of 16 languages
+(English default) plus auto-detect.
 
 ## Persistence
 
@@ -117,6 +130,9 @@ transcribing, 150 ms for toasts). The frame is drawn with plain GDI into a
   `WM_LBUTTONUP` for the settings window.
 - **Empty strings and `DrawTextW`.** Passing an empty `Vec<u16>` to `DrawTextW`
   reads a dangling pointer; `Painter::text`/`measure` return early on empty input.
+- **Icon font detection.** `GetTextFaceW` returns the face-name length *including*
+  the trailing NUL; strip it before comparing names, otherwise the icon-font
+  check fails silently and glyphs render as tofu.
 - **DPI.** Windows are created per-monitor DPI aware; layout uses a scale factor
   from `GetDpiForWindow`/`GetDpiForSystem`.
 - **Memory.** The app avoids heavy UI frameworks; GDI drawing and static buffers
