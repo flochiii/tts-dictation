@@ -63,7 +63,7 @@ Built in Rust on top of Win32 (`windows-rs`) — no .NET, no Electron, no WebVie
 ## Groq setup (important)
 
 1. Create an API key: <https://console.groq.com/keys>.
-2. Put it in **Settings → Groq API → Проверить / Check**.
+2. Put it in **Settings → Groq API → Check**.
 3. **Enable the Whisper models for your project**:
    <https://console.groq.com/settings/project/limits>
 
