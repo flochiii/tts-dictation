@@ -19,7 +19,7 @@ pub enum UiLang {
 
 impl Default for UiLang {
     fn default() -> Self {
-        UiLang::Ru
+        UiLang::En
     }
 }
 
@@ -27,14 +27,27 @@ impl Default for UiLang {
 #[serde(rename_all = "snake_case")]
 pub enum SpeechLang {
     Auto,
-    Ru,
-    Uk,
     En,
+    Uk,
+    Ru,
+    Es,
+    Fr,
+    De,
+    It,
+    Pt,
+    Nl,
+    Pl,
+    Tr,
+    Ar,
+    Hi,
+    Ja,
+    Ko,
+    Zh,
 }
 
 impl Default for SpeechLang {
     fn default() -> Self {
-        SpeechLang::Auto
+        SpeechLang::En
     }
 }
 
@@ -42,9 +55,22 @@ impl SpeechLang {
     pub fn code(self) -> Option<&'static str> {
         match self {
             SpeechLang::Auto => None,
-            SpeechLang::Ru => Some("ru"),
-            SpeechLang::Uk => Some("uk"),
             SpeechLang::En => Some("en"),
+            SpeechLang::Uk => Some("uk"),
+            SpeechLang::Ru => Some("ru"),
+            SpeechLang::Es => Some("es"),
+            SpeechLang::Fr => Some("fr"),
+            SpeechLang::De => Some("de"),
+            SpeechLang::It => Some("it"),
+            SpeechLang::Pt => Some("pt"),
+            SpeechLang::Nl => Some("nl"),
+            SpeechLang::Pl => Some("pl"),
+            SpeechLang::Tr => Some("tr"),
+            SpeechLang::Ar => Some("ar"),
+            SpeechLang::Hi => Some("hi"),
+            SpeechLang::Ja => Some("ja"),
+            SpeechLang::Ko => Some("ko"),
+            SpeechLang::Zh => Some("zh"),
         }
     }
 }
@@ -148,7 +174,7 @@ impl Default for Settings {
         Settings {
             api_key_protected: String::new(),
             model: "whisper-large-v3-turbo".into(),
-            speech_lang: SpeechLang::Auto,
+            speech_lang: SpeechLang::En,
             prompt: String::new(),
             hotkey: HotkeySpec::default(),
             mode: ActivationMode::Auto,

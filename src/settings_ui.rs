@@ -46,6 +46,25 @@ const ID_PRIORITY: i32 = 1023;
 const ID_SAVE: i32 = 1024;
 const ID_CLOSE: i32 = 1025;
 
+const SPEECH_LANGS: &[(SpeechLang, &str)] = &[
+    (SpeechLang::En, "English"),
+    (SpeechLang::Uk, "Українська"),
+    (SpeechLang::Ru, "Русский"),
+    (SpeechLang::Es, "Español"),
+    (SpeechLang::Fr, "Français"),
+    (SpeechLang::De, "Deutsch"),
+    (SpeechLang::It, "Italiano"),
+    (SpeechLang::Pt, "Português"),
+    (SpeechLang::Nl, "Nederlands"),
+    (SpeechLang::Pl, "Polski"),
+    (SpeechLang::Tr, "Türkçe"),
+    (SpeechLang::Ar, "العربية"),
+    (SpeechLang::Hi, "हिन्दी"),
+    (SpeechLang::Ja, "日本語"),
+    (SpeechLang::Ko, "한국어"),
+    (SpeechLang::Zh, "中文"),
+];
+
 static OPEN: AtomicBool = AtomicBool::new(false);
 static HWND_SETTINGS: AtomicIsize = AtomicIsize::new(0);
 static CAPTURING: AtomicBool = AtomicBool::new(false);
@@ -916,18 +935,19 @@ unsafe fn fill_values(ui: &mut Ui) {
     );
 
     add_item(ui.h_speech, st.lang_auto);
-    add_item(ui.h_speech, st.lang_ru);
-    add_item(ui.h_speech, st.lang_uk);
-    add_item(ui.h_speech, st.lang_en);
-    select_combo(
-        ui.h_speech,
-        match s.speech_lang {
-            SpeechLang::Auto => 0,
-            SpeechLang::Ru => 1,
-            SpeechLang::Uk => 2,
-            SpeechLang::En => 3,
-        },
-    );
+    for (_, name) in SPEECH_LANGS {
+        add_item(ui.h_speech, name);
+    }
+    let speech_sel = if s.speech_lang == SpeechLang::Auto {
+        0
+    } else {
+        SPEECH_LANGS
+            .iter()
+            .position(|(l, _)| *l == s.speech_lang)
+            .map(|i| i + 1)
+            .unwrap_or(1)
+    };
+    select_combo(ui.h_speech, speech_sel);
 
     set_text(ui.h_prompt, &s.prompt);
     set_text(ui.h_hotkey, &s.hotkey.display());
@@ -1066,10 +1086,11 @@ unsafe fn do_save(ui: &mut Ui) {
         "whisper-large-v3-turbo".into()
     };
     s.speech_lang = match combo_sel(ui.h_speech) {
-        1 => SpeechLang::Ru,
-        2 => SpeechLang::Uk,
-        3 => SpeechLang::En,
-        _ => SpeechLang::Auto,
+        0 => SpeechLang::Auto,
+        n => SPEECH_LANGS
+            .get(n.saturating_sub(1))
+            .map(|(l, _)| *l)
+            .unwrap_or(SpeechLang::En),
     };
     s.prompt = get_text(ui.h_prompt);
     if let Some(spec) = ui.pending_spec {
@@ -1167,6 +1188,10 @@ unsafe fn draw_owner_button(ui: &Ui, dis: &DRAWITEMSTRUCT) {
     let hdc = dis.hDC;
     let rc = dis.rcItem;
     let r = ((rc.bottom - rc.top).max(2) / 2) as i32;
+
+    let bgb = CreateSolidBrush(BG);
+    FillRect(hdc, &rc, bgb);
+    let _ = DeleteObject(HGDIOBJ(bgb.0));
 
     let fill = if primary {
         if pressed {
