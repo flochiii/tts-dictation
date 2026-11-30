@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use crate::bus::{self, AudioErr, GroqErr, InjectOutcome, Msg};
+use crate::bus::{AudioErr, GroqErr, InjectOutcome, Msg};
 use crate::config::{ActivationMode, Settings};
 use crate::history::{self, Entry};
 use crate::i18n;
@@ -229,8 +229,22 @@ impl App {
         let _ = wav;
         match result {
             Ok(text) => {
-                logger::info(&format!("transcribed gen={gen} len={}", text.len()));
-                inject::spawn(gen, text, self.target_hwnd, self.settings.clone());
+                let fg = util::foreground_hwnd();
+                let fg_pid = util::hwnd_pid(fg);
+                let ours = fg_pid != 0 && fg_pid == util::current_pid();
+                let target = if ours { 0 } else { fg.0 as isize };
+                self.target_hwnd = target;
+                self.target_app = if ours {
+                    String::new()
+                } else {
+                    util::app_display_name(fg_pid)
+                };
+                logger::info(&format!(
+                    "transcribed gen={gen} len={} target={}",
+                    text.len(),
+                    self.target_app
+                ));
+                inject::spawn(gen, text, target, self.settings.clone());
             }
             Err(e) => {
                 let s = self.strings();
