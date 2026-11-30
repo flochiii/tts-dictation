@@ -5,7 +5,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows)](https://github.com/flochiii/tts-dictation/releases/latest)
 [![Rust](https://img.shields.io/badge/rust-stable-orange?style=flat-square&logo=rust)](Cargo.toml)
 
-A tiny, native voice-dictation app for Windows with the same workflow as Spokenly:
+A tiny, native voice-dictation app for Windows built around one simple workflow:
 **press a hotkey → speak → release → the transcript is typed into the focused field.**
 If no text field is focused, the text stays in the clipboard and the overlay closes itself.
 
