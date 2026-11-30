@@ -83,11 +83,9 @@ const BORDER: COLORREF = COLORREF(0x00403838);
 const TOP_LINE: COLORREF = COLORREF(0x00322C2C);
 const TEXT: COLORREF = COLORREF(0x00F2F4F5);
 const MUTED: COLORREF = COLORREF(0x009A9A9C);
-const RED: COLORREF = COLORREF(0x005A5AFF);
 const GREEN: COLORREF = COLORREF(0x0094E08C);
 const AMBER: COLORREF = COLORREF(0x0069C5FF);
 const BAR: COLORREF = COLORREF(0x00EDEFF0);
-const BAR_TRACK: COLORREF = COLORREF(0x0038393A);
 
 const CARD_ALPHA: u8 = 246;
 
@@ -95,6 +93,7 @@ struct Fonts {
     st: HFONT,
     body: HFONT,
     timer: HFONT,
+    icon: HFONT,
 }
 
 impl Fonts {
@@ -104,11 +103,12 @@ impl Fonts {
             st: make_font(14.0 * s, 600),
             body: make_font(13.0 * s, 400),
             timer: make_font(11.0 * s, 400),
+            icon: make_icon_font(15.0 * s),
         }
     }
     fn drop_all(&self) {
         unsafe {
-            for f in [self.st, self.body, self.timer] {
+            for f in [self.st, self.body, self.timer, self.icon] {
                 let _ = DeleteObject(HGDIOBJ(f.0));
             }
         }
@@ -116,7 +116,11 @@ impl Fonts {
 }
 
 fn make_font(px: f32, weight: i32) -> HFONT {
-    let name = util::wide("Segoe UI Variable Text");
+    make_named_font(px, weight, "Segoe UI Variable Text")
+}
+
+fn make_named_font(px: f32, weight: i32, face: &str) -> HFONT {
+    let name = util::wide(face);
     unsafe {
         CreateFontW(
             -(px.round() as i32),
@@ -135,6 +139,40 @@ fn make_font(px: f32, weight: i32) -> HFONT {
             PCWSTR(name.as_ptr()),
         )
     }
+}
+
+fn font_matches(f: HFONT, face: &str) -> bool {
+    unsafe {
+        let dc = GetDC(None);
+        let old = SelectObject(dc, HGDIOBJ(f.0));
+        let mut buf = [0u16; 64];
+        let n = GetTextFaceW(dc, Some(&mut buf));
+        SelectObject(dc, old);
+        let _ = ReleaseDC(None, dc);
+        if n <= 0 {
+            return false;
+        }
+        let count = (n as usize).min(buf.len());
+        let end = buf[..count]
+            .iter()
+            .position(|&c| c == 0)
+            .unwrap_or(count);
+        let got = String::from_utf16_lossy(&buf[..end]);
+        got.eq_ignore_ascii_case(face)
+    }
+}
+
+fn make_icon_font(px: f32) -> HFONT {
+    for face in ["Segoe Fluent Icons", "Segoe MDL2 Assets"] {
+        let f = make_named_font(px, 400, face);
+        if font_matches(f, face) {
+            return f;
+        }
+        unsafe {
+            let _ = DeleteObject(HGDIOBJ(f.0));
+        }
+    }
+    make_font(px, 400)
 }
 
 struct Dib {
@@ -361,6 +399,22 @@ impl<'a> Painter<'a> {
         }
     }
 
+    fn glyph(&self, cx: f32, cy: f32, code: u16, color: COLORREF) {
+        let mut buf = [code];
+        let mut rc = self.rect(cx - 9.0, cy - 9.0, 18.0, 18.0);
+        unsafe {
+            SelectObject(self.hdc, HGDIOBJ(self.fonts.icon.0));
+            SetTextColor(self.hdc, color);
+            SetBkMode(self.hdc, TRANSPARENT);
+            DrawTextW(
+                self.hdc,
+                &mut buf,
+                &mut rc,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+            );
+        }
+    }
+
     fn line(&self, x1: f32, y1: f32, x2: f32, y2: f32, color: COLORREF, width: i32) {
         unsafe {
             let pen = CreatePen(PS_SOLID, width, color);
@@ -390,7 +444,12 @@ fn elapsed_label(m: &OverlayModel) -> String {
 
 fn draw_listen(p: &Painter, m: &OverlayModel, w: f32, h: f32) {
     let cy = h / 2.0;
-    p.dot(20.0, cy, 3.6, RED);
+    let phase = m.tick as f32 * 0.11;
+    let raw = 0.5 + 0.5 * phase.sin();
+    let pulse = raw * raw * (3.0 - 2.0 * raw);
+    let dot_r = 3.3 + 0.5 * pulse;
+    let dot_col = mix(rgb(134, 32, 32), rgb(206, 56, 56), 0.35 + 0.65 * pulse);
+    soft_dot(p, 20.0, cy, dot_r, dot_col);
     let mut sr = p.rect(32.0, 0.0, w - 32.0 - 58.0, h);
     p.text(
         &m.status,
@@ -424,11 +483,12 @@ fn draw_listen(p: &Painter, m: &OverlayModel, w: f32, h: f32) {
 
 fn draw_processing(p: &Painter, m: &OverlayModel, w: f32, h: f32) {
     let cy = h / 2.0;
-    let phase = (m.tick / 3) % 6;
-    for i in 0..3u64 {
-        let lit = ((phase + i * 2) % 6) < 3;
-        let color = if lit { TEXT } else { rgb(84, 82, 82) };
-        p.dot(21.0 + i as f32 * 8.0, cy, 2.2, color);
+    for i in 0..3 {
+        let phase = m.tick as f32 * 0.16 - i as f32;
+        let raw = 0.5 + 0.5 * phase.sin();
+        let v = raw * raw * (3.0 - 2.0 * raw);
+        let color = mix(rgb(74, 72, 74), TEXT, v);
+        p.dot(21.0 + i as f32 * 8.0, cy, 2.3, color);
     }
     let mut sr = p.rect(44.0, 0.0, w - 44.0 - 14.0, h);
     p.text(
@@ -442,19 +502,14 @@ fn draw_processing(p: &Painter, m: &OverlayModel, w: f32, h: f32) {
 
 fn draw_toast(p: &Painter, m: &OverlayModel, w: f32, h: f32) {
     let cy = h / 2.0;
-    let accent = match m.tone {
-        Tone::Green => GREEN,
-        Tone::Amber => AMBER,
-        Tone::Red => RED,
+    let (tint, glyph) = match m.tone {
+        Tone::Green => (GREEN, 0xE73E),
+        Tone::Amber => (AMBER, 0xE8C8),
+        Tone::Red => (rgb(226, 74, 74), 0xE783),
     };
-    if m.tone == Tone::Green {
-        p.round_frame(12.0, cy - 8.0, 16.0, 16.0, 8.0, accent, 1);
-        p.line(16.0, cy + 0.5, 19.0, cy + 3.5, accent, 2);
-        p.line(19.0, cy + 3.5, 25.0, cy - 3.5, accent, 2);
-    } else {
-        p.dot(20.0, cy, 3.6, accent);
-    }
-    let mut tr = p.rect(38.0, 0.0, w - 38.0 - 14.0, h);
+    p.dot(22.0, cy, 9.0, mix(CARD, tint, 0.22));
+    p.glyph(22.0, cy + 0.5, glyph, tint);
+    let mut tr = p.rect(40.0, 0.0, w - 40.0 - 12.0, h);
     p.text(
         &m.status,
         p.fonts.body,
@@ -466,8 +521,10 @@ fn draw_toast(p: &Painter, m: &OverlayModel, w: f32, h: f32) {
 
 fn draw_error(p: &Painter, m: &OverlayModel, w: f32, h: f32) {
     let cy = h / 2.0;
-    p.dot(18.0, cy, 3.6, RED);
-    let mut tr = p.rect(30.0, 0.0, w - 30.0 - 14.0, h);
+    let tint = rgb(226, 74, 74);
+    p.dot(20.0, cy, 8.6, mix(CARD, tint, 0.20));
+    p.glyph(20.0, cy + 0.5, 0xE783, tint);
+    let mut tr = p.rect(36.0, 0.0, w - 36.0 - 12.0, h);
     p.text(
         &m.status,
         p.fonts.body,
@@ -475,6 +532,22 @@ fn draw_error(p: &Painter, m: &OverlayModel, w: f32, h: f32) {
         &mut tr,
         DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS,
     );
+}
+
+fn mix(a: COLORREF, b: COLORREF, t: f32) -> COLORREF {
+    let t = t.clamp(0.0, 1.0);
+    let ch = |shift: u32| -> u8 {
+        let av = ((a.0 >> shift) & 0xFF) as f32;
+        let bv = ((b.0 >> shift) & 0xFF) as f32;
+        (av + (bv - av) * t).round() as u8
+    };
+    rgb(ch(0), ch(8), ch(16))
+}
+
+fn soft_dot(p: &Painter, cx: f32, cy: f32, r: f32, color: COLORREF) {
+    p.dot(cx, cy, r + 1.3, mix(CARD, color, 0.16));
+    p.dot(cx, cy, r + 0.5, mix(CARD, color, 0.45));
+    p.dot(cx, cy, r - 0.3, color);
 }
 
 fn rounded_coverage(x: f32, y: f32, w: f32, h: f32, r: f32) -> f32 {
